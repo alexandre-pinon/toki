@@ -4,7 +4,6 @@ import { LogoutIcon } from "@/components/icons/LogoutIcon";
 import { StatisticIcon } from "@/components/icons/StatisticIcon";
 import { ProfileMenuItem } from "@/components/ProfileMenuItem";
 import { useAuth } from "@/contexts/AuthContext";
-import { PUBLIC_PRIVACY_POLICY_PAGE_URL, PUBLIC_SUPPORT_PAGE_URL } from "@/lib/links";
 import { colors, typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -12,6 +11,9 @@ import { router, Stack } from "expo-router";
 import { openBrowserAsync } from "expo-web-browser";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+const PUBLIC_SUPPORT_PAGE_URL = "https://relieved-gum-0bb.notion.site/Toki-Aide-et-support-43b47e6c635f8164a373c21b48148152";
+const PUBLIC_PRIVACY_POLICY_PAGE_URL = "https://relieved-gum-0bb.notion.site/Toki-Confidentialit-43b47e6c635f81a39146c1656bbdeea3";
 
 export default function ProfileScreen() {
   const { signOut } = useAuth();
