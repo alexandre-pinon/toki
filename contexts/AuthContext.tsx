@@ -1,9 +1,11 @@
 import { supabase } from "@/lib/supabase";
+import { deleteMyAccount } from "@/services/account";
 import { ensureHousehold, setMyMemberName } from "@/services/household";
 import { isNetworkError, showNetworkErrorAlert } from "@/utils/network-error";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 import type { Session } from "@supabase/supabase-js";
 import * as AppleAuthentication from "expo-apple-authentication";
+import Constants from "expo-constants";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
 
@@ -16,6 +18,10 @@ type AuthContextType = {
    * Sign out from the app, returns true if successful, false otherwise
    */
   signOut: () => Promise<boolean>;
+  /**
+   * Resolves false when the user cancels the Apple sheet, and nothing is deleted
+   */
+  deleteAccount: () => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -71,16 +77,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signInWithApple = async () => {
-    let credential: AppleAuthentication.AppleAuthenticationCredential;
-    try {
-      credential = await AppleAuthentication.signInAsync({
-        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
-      });
-    } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "ERR_REQUEST_CANCELED") {
-        return;
-      }
-      throw error;
+    const credential = await askAppleCredential([
+      AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+      AppleAuthentication.AppleAuthenticationScope.EMAIL,
+    ]);
+    if (!credential) {
+      return;
     }
     if (!credential.identityToken) {
       throw new Error("Apple sign in returned no identity token");
@@ -170,8 +172,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  return <AuthContext.Provider value={{ session, signInWithApple, signInWithGoogle, signInWithEmail, signOut }}>{children}</AuthContext.Provider>;
+  const deleteAccount = async (): Promise<boolean> => {
+    const signedInWithApple = session?.user.identities?.some((identity) => identity.provider === "apple") ?? false;
+    if (!signedInWithApple) {
+      await deleteMyAccount();
+    } else {
+      const credential = await askAppleCredential([]);
+      if (!credential) {
+        return false;
+      }
+      if (!credential.authorizationCode) {
+        throw new Error("Apple sign in returned no authorization code");
+      }
+      await deleteMyAccount({ appleAuthorizationCode: credential.authorizationCode, appleClientId: getAppleClientId() });
+    }
+    await supabase.auth.signOut({ scope: "local" });
+    return true;
+  };
+
+  return (
+    <AuthContext.Provider value={{ session, signInWithApple, signInWithGoogle, signInWithEmail, signOut, deleteAccount }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
+
+const askAppleCredential = async (
+  requestedScopes: AppleAuthentication.AppleAuthenticationScope[],
+): Promise<AppleAuthentication.AppleAuthenticationCredential | null> => {
+  try {
+    return await AppleAuthentication.signInAsync({ requestedScopes });
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ERR_REQUEST_CANCELED") {
+      return null;
+    }
+    throw error;
+  }
+};
+
+const getAppleClientId = (): string => {
+  const bundleIdentifier = Constants.expoConfig?.ios?.bundleIdentifier;
+  if (!bundleIdentifier) {
+    throw new Error("App config has no iOS bundle identifier");
+  }
+  return bundleIdentifier;
+};
 
 export function useAuth() {
   const context = useContext(AuthContext);
