@@ -1,10 +1,16 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { StorageError } from "@supabase/storage-js";
 import { createClient, PostgrestError, PostgrestSingleResponse } from "@supabase/supabase-js";
+import { usesLocalSupabase } from "./app-profile";
 import type { Database } from "./database.types.ts";
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "";
+const supabaseStartDefaultUrl = "http://127.0.0.1:54321";
+const supabaseStartDefaultPublishableKey = "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH";
+
+const supabaseUrl = usesLocalSupabase ? supabaseStartDefaultUrl : (process.env.EXPO_PUBLIC_SUPABASE_URL ?? "");
+const supabaseAnonKey = usesLocalSupabase
+  ? supabaseStartDefaultPublishableKey
+  : (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "");
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error("Missing Supabase environment variables");

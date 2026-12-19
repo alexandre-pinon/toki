@@ -2,24 +2,24 @@
 
 A shopping list app built with Expo and Supabase.
 
-## Setup
+## Local development
 
-1. Create a new Supabase project at https://supabase.com
-2. Run the SQL migrations in the `supabase/migrations` directory
-3. Get your Supabase URL and anon key from the project settings
-4. Create a `.env` file in the root directory with the following variables:
-   ```
-   EXPO_PUBLIC_SUPABASE_URL=your_supabase_url
-   EXPO_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-   ```
-5. Install dependencies:
-   ```bash
-   pnpm install
-   ```
-6. Start the development server:
-   ```bash
-   pnpm start
-   ```
+1. `pnpm install`
+2. `supabase start`: applies `supabase/migrations/` and loads `supabase/seed.sql`. `supabase db reset` reloads them.
+3. `APP_PROFILE=dev npx expo start --dev-client`: the dev profile points at the local stack and shows an email login under the Google button.
+
+Seeded users, both with password `password123`:
+
+| Email | Data |
+| --- | --- |
+| `alice@example.com` | 3 Recipes, 2 upcoming Meals, their Shopping items and one added by hand |
+| `bob@example.com` | none |
+
+Preview and prod builds read `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` and show no email login.
+
+## Tests
+
+`supabase test db` runs the pgTAP tests in `supabase/tests/` against the local stack. `supabase/tests/recipes_rls_test.sql` shows how to act as a seeded user through JWT claims. CI (`.github/workflows/ci.yml`) runs typecheck, lint and these tests on every pull request.
 
 ## Features
 

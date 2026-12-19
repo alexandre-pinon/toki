@@ -1,12 +1,14 @@
 import { supabase } from "@/lib/supabase";
-import { isNetworkError } from "@/utils/network-error";
+import { isNetworkError, showNetworkErrorAlert } from "@/utils/network-error";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
-import type { Session } from "@supabase/supabase-js";
+import { isAuthApiError, type Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
+import { Alert } from "react-native";
 
 type AuthContextType = {
   session: Session | null;
   signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
   /**
    * Sign out from the app, returns true if successful, false otherwise
    */
@@ -81,6 +83,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signInWithEmail = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error) {
+      return;
+    }
+    if (isAuthApiError(error)) {
+      Alert.alert("Connexion impossible", "Email ou mot de passe incorrect.");
+      return;
+    }
+    if (isNetworkError(error)) {
+      showNetworkErrorAlert();
+      return;
+    }
+    throw error;
+  };
+
   const signOut = async (): Promise<boolean> => {
     try {
       await GoogleSignin.signOut();
@@ -92,7 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  return <AuthContext.Provider value={{ session, signInWithGoogle, signOut }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ session, signInWithGoogle, signInWithEmail, signOut }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
