@@ -1,7 +1,7 @@
 -- Members of one Household share its data. A new user gets an empty Solo household that works.
 begin;
 
-select plan(10);
+select plan(11);
 
 set local role authenticated;
 
@@ -26,6 +26,9 @@ select results_eq(
   array[1::bigint],
   'Alice sees the Shopping item Bob added'
 );
+
+select set_config('request.jwt.claims', '{"sub": "e0000000-0000-0000-0000-00000000dead", "role": "authenticated"}', true);
+select throws_ok($$select public.create_solo_household()$$, '42501', null, 'A caller without a user gets no Household');
 
 -- A brand new user
 reset role;
