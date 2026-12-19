@@ -28,17 +28,17 @@ async function deleteCallerAccount(req: Request): Promise<Response> {
   });
 
   try {
-    const user = await getCaller(admin, req);
+    const user = await requireAuthenticatedCaller(admin, req);
     const body: DeleteAccountRequest = await req.json().catch(() => ({}));
 
-    const appleUserId = user.identities?.find((identity) => identity.provider === "apple")?.id;
+    const appleUserId: string | undefined = user.identities?.find((identity) => identity.provider === "apple")?.identity_data?.sub;
     if (appleUserId) {
       await revokeSignInWithApple(body, appleUserId);
     }
 
-    const householdLeftWithoutMembers = await getHouseholdIfLastMember(admin, user.id);
-    if (householdLeftWithoutMembers) {
-      await deleteFolderRecursively(admin, householdLeftWithoutMembers);
+    const householdIdLeftWithoutMembers = await getHouseholdIdIfLastMember(admin, user.id);
+    if (householdIdLeftWithoutMembers) {
+      await deleteFolderRecursively(admin, householdIdLeftWithoutMembers);
     }
 
     const { error } = await admin.auth.admin.deleteUser(user.id);
@@ -55,7 +55,7 @@ async function deleteCallerAccount(req: Request): Promise<Response> {
   }
 }
 
-const getCaller = async (admin: SupabaseClient, req: Request): Promise<User> => {
+const requireAuthenticatedCaller = async (admin: SupabaseClient, req: Request): Promise<User> => {
   const token = req.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];
   if (!token) {
     throw new HttpError(401, "Missing bearer token");
@@ -78,19 +78,20 @@ const revokeSignInWithApple = async (body: DeleteAccountRequest, appleUserId: st
   }
 
   const clientSecret = await createAppleClientSecret(appleClientId);
-  const refreshToken = await exchangeAuthorizationCodeForRefreshToken(appleClientId, clientSecret, appleAuthorizationCode, appleUserId);
-  await revokeAppleRefreshToken(appleClientId, clientSecret, refreshToken);
+  const appleClient = { client_id: appleClientId, client_secret: clientSecret };
+  const refreshToken = await exchangeAuthorizationCodeForRefreshToken(appleClient, appleAuthorizationCode, appleUserId);
+  await revokeAppleRefreshToken(appleClient, refreshToken);
 };
 
+type AppleClientCredentials = { client_id: string; client_secret: string };
+
 const exchangeAuthorizationCodeForRefreshToken = async (
-  appleClientId: string,
-  clientSecret: string,
+  appleClient: AppleClientCredentials,
   appleAuthorizationCode: string,
   appleUserId: string,
 ): Promise<string> => {
   const response = await postToApple("/auth/token", {
-    client_id: appleClientId,
-    client_secret: clientSecret,
+    ...appleClient,
     code: appleAuthorizationCode,
     grant_type: "authorization_code",
   });
@@ -101,10 +102,9 @@ const exchangeAuthorizationCodeForRefreshToken = async (
   return refreshToken;
 };
 
-const revokeAppleRefreshToken = async (appleClientId: string, clientSecret: string, refreshToken: string): Promise<void> => {
+const revokeAppleRefreshToken = async (appleClient: AppleClientCredentials, refreshToken: string): Promise<void> => {
   await postToApple("/auth/revoke", {
-    client_id: appleClientId,
-    client_secret: clientSecret,
+    ...appleClient,
     token: refreshToken,
     token_type_hint: "refresh_token",
   });
@@ -129,14 +129,15 @@ const postToApple = async (path: string, form: Record<string, string>): Promise<
     body: new URLSearchParams(form),
   });
   if (!response.ok) {
-    console.error(`Apple ${path} failed`, response.status, await response.text());
+    const responseText = await response.text();
+    console.error(`Apple ${path} failed`, response.status, responseText);
     throw new HttpError(502, `Apple ${path} failed`);
   }
   return response;
 };
 
-const getHouseholdIfLastMember = async (admin: SupabaseClient, userId: string): Promise<string | null> => {
-  const { data: membership, error } = await admin
+const getHouseholdIdIfLastMember = async (admin: SupabaseClient, userId: string): Promise<string | null> => {
+  const { data: householdMembership, error } = await admin
     .from("household_members")
     .select("household_id")
     .eq("user_id", userId)
@@ -144,18 +145,18 @@ const getHouseholdIfLastMember = async (admin: SupabaseClient, userId: string): 
   if (error) {
     throw error;
   }
-  if (!membership) {
+  if (!householdMembership) {
     return null;
   }
 
-  const { count, error: countError } = await admin
+  const { count: memberCount, error: memberCountError } = await admin
     .from("household_members")
     .select("*", { count: "exact", head: true })
-    .eq("household_id", membership.household_id);
-  if (countError) {
-    throw countError;
+    .eq("household_id", householdMembership.household_id);
+  if (memberCountError) {
+    throw memberCountError;
   }
-  return count === 1 ? membership.household_id : null;
+  return memberCount === 1 ? householdMembership.household_id : null;
 };
 
 const isSubfolder = (entry: { id: string | null }): boolean => entry.id === null;

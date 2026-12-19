@@ -174,18 +174,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAccount = async (): Promise<boolean> => {
     const signedInWithApple = session?.user.identities?.some((identity) => identity.provider === "apple") ?? false;
-    if (!signedInWithApple) {
-      await deleteMyAccount();
-    } else {
-      const credential = await askAppleCredential([]);
-      if (!credential) {
-        return false;
+    try {
+      if (!signedInWithApple) {
+        await deleteMyAccount();
+      } else {
+        const credential = await askAppleCredential([]);
+        if (!credential) {
+          return false;
+        }
+        if (!credential.authorizationCode) {
+          throw new Error("Apple sign in returned no authorization code");
+        }
+        await deleteMyAccount({ appleAuthorizationCode: credential.authorizationCode, appleClientId: getAppleClientId() });
       }
-      if (!credential.authorizationCode) {
-        throw new Error("Apple sign in returned no authorization code");
+    } catch (error) {
+      if (!isNetworkError(error)) {
+        throw error;
       }
-      await deleteMyAccount({ appleAuthorizationCode: credential.authorizationCode, appleClientId: getAppleClientId() });
+      showNetworkErrorAlert();
+      return false;
     }
+    await GoogleSignin.signOut();
     await supabase.auth.signOut({ scope: "local" });
     return true;
   };

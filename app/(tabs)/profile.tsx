@@ -6,7 +6,6 @@ import { ProfileMenuItem } from "@/components/ProfileMenuItem";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
 import { useAuth } from "@/contexts/AuthContext";
 import { colors, typography } from "@/theme";
-import { isNetworkError, showNetworkErrorAlert } from "@/utils/network-error";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, Stack } from "expo-router";
@@ -50,12 +49,8 @@ export default function ProfileScreen() {
         Image.clearDiskCache();
       }
     } catch (error) {
-      if (!isNetworkError(error)) {
-        Alert.alert("Suppression impossible", "Votre compte n'a pas pu être supprimé. Réessayez plus tard.");
-        console.error(error);
-        return;
-      }
-      showNetworkErrorAlert();
+      Alert.alert("Suppression impossible", "Votre compte n'a pas pu être supprimé. Réessayez plus tard.");
+      console.error(error);
     } finally {
       setIsDeletingAccount(false);
     }
