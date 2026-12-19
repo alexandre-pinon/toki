@@ -1,13 +1,15 @@
 import { supabase } from "@/lib/supabase";
-import { ensureHousehold } from "@/services/household";
+import { ensureHousehold, setMyMemberName } from "@/services/household";
 import { isNetworkError, showNetworkErrorAlert } from "@/utils/network-error";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 import type { Session } from "@supabase/supabase-js";
+import * as AppleAuthentication from "expo-apple-authentication";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
 
 type AuthContextType = {
   session: Session | null;
+  signInWithApple: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   /**
@@ -67,6 +69,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  const signInWithApple = async () => {
+    let credential: AppleAuthentication.AppleAuthenticationCredential;
+    try {
+      credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      });
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ERR_REQUEST_CANCELED") {
+        return;
+      }
+      throw error;
+    }
+    if (!credential.identityToken) {
+      throw new Error("Apple sign in returned no identity token");
+    }
+
+    try {
+      const { error } = await supabase.auth.signInWithIdToken({ provider: "apple", token: credential.identityToken });
+      if (error) {
+        throw error;
+      }
+      const fullNameGivenOnFirstSignIn = credential.fullName ? AppleAuthentication.formatFullName(credential.fullName) : "";
+      if (fullNameGivenOnFirstSignIn) {
+        await setMyMemberName(fullNameGivenOnFirstSignIn);
+      }
+    } catch (error) {
+      if (!isNetworkError(error)) {
+        throw error;
+      }
+      showNetworkErrorAlert();
+    }
+  };
 
   const signInWithGoogle = async () => {
     try {
@@ -135,7 +170,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  return <AuthContext.Provider value={{ session, signInWithGoogle, signInWithEmail, signOut }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ session, signInWithApple, signInWithGoogle, signInWithEmail, signOut }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
