@@ -43,4 +43,4 @@ Check UI changes in the simulator with the `ios-simulator` skill.
 
 ## Git
 
-Branch `alex/boo-<NN>-<slug>` from the Linear ticket. Conventional commits, scoped where one fits, `feat(recipes): …`. One PR per ticket, merged with a merge commit.
+Branch `alex/boo-<NN>-<slug>` from the Linear ticket. Conventional commits, scoped where one fits, `feat(recipes): …`. One PR per ticket, squash-merged: the PR title becomes the commit on `main`.
