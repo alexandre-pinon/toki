@@ -1,6 +1,8 @@
 -- Enable Row Level Security on all tables
 ALTER TABLE "public"."households" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."household_members" ENABLE ROW LEVEL SECURITY;
+-- Invite codes have no policy: only create_invite_code and join_household touch them
+ALTER TABLE "public"."household_invites" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."ingredients" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."meals" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."recipes" ENABLE ROW LEVEL SECURITY;
