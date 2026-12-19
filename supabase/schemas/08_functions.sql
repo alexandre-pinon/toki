@@ -229,6 +229,21 @@ $$;
 
 ALTER FUNCTION "public"."create_solo_household"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "public"."set_my_member_name"("member_name" "text") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  perform public.create_solo_household();
+
+  update public.household_members
+  set name = nullif(btrim(member_name), '')
+  where user_id = (select auth.uid());
+end;
+$$;
+
+ALTER FUNCTION "public"."set_my_member_name"("member_name" "text") OWNER TO "postgres";
+
 -- Moves per-user data into Households: one Household per user without one, owning all that user's rows.
 -- Ingredients had no owner, so each Household gets its own copy of them and its rows point to that copy.
 -- Called by the BOO-73 migration. BOO-75 drops it after the production cutover.

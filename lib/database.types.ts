@@ -209,6 +209,9 @@ isOneToOne: false
                            },
 "my_household_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"set_my_member_name":
+{ Args: { "member_name": string }; Returns: undefined
                            }
           }
           Enums: {

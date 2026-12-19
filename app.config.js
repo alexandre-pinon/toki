@@ -5,7 +5,7 @@ export default ({ config }) => {
     ...config,
     name: profile === "prod" ? "Toki" : profile === "preview" ? "Toki (Preview)" : "Toki (Dev)",
     slug: "toki",
-    version: "1.0.2",
+    version: "1.1.0",
     orientation: "portrait",
     icon: "./assets/images/toki_logo.png",
     scheme: "toki",
@@ -22,6 +22,7 @@ export default ({ config }) => {
 
     ios: {
       supportsTablet: true,
+      usesAppleSignIn: true,
       config: {
         usesNonExemptEncryption: false,
       },
@@ -47,6 +48,7 @@ export default ({ config }) => {
     plugins: [
       "expo-router",
       "expo-web-browser",
+      "expo-apple-authentication",
       [
         "expo-splash-screen",
         {

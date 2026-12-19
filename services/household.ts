@@ -11,3 +11,7 @@ export const getMyHouseholdId = async (): Promise<string> => {
   }
   return householdId;
 };
+
+export const setMyMemberName = async (memberName: string): Promise<void> => {
+  getDbResponseDataOrThrow(await supabase.rpc("set_my_member_name", { member_name: memberName }));
+};

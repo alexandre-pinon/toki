@@ -318,8 +318,8 @@ secret = "env(GOOGLE_CLIENT_SECRET)"
 skip_nonce_check = true
 
 [auth.external.apple]
-enabled = false
-client_id = ""
+enabled = true
+client_id = "com.alexandrepinon.toki,com.alexandrepinon.toki.preview,com.alexandrepinon.toki.dev"
 # DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
 secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
 # Overrides the default auth redirectUrl.
