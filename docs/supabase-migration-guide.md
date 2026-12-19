@@ -30,8 +30,8 @@ This document outlines how to migrate Toki from Supabase to a traditional backen
 | Database queries | `services/*.ts` (6 files) | Medium | SDK swap needed |
 | Auth | `contexts/AuthContext.tsx` | Medium | Provider swap |
 | Storage | `services/image.ts` | Low | 32 lines |
-| RLS policies | `supabase/schemas/11_rls_policies.sql` | N/A | Becomes middleware |
-| Triggers/Functions | `supabase/schemas/07_functions.sql` | Low | Standard PL/pgSQL |
+| RLS policies | `supabase/schemas/12_rls_policies.sql` | N/A | Becomes middleware |
+| Triggers/Functions | `supabase/schemas/08_functions.sql` | Low | Standard PL/pgSQL |
 
 ### Why Migration Would Be Manageable
 
@@ -107,7 +107,7 @@ const recipes = await db.select().from(recipes).where(eq(recipes.userId, userId)
 **RLS → Middleware translation:**
 
 ```typescript
-// Before: RLS policy in 11_rls_policies.sql
+// Before: RLS policy in 12_rls_policies.sql
 // CREATE POLICY "Users can view own recipes" ON recipes
 //   FOR SELECT USING (auth.uid() = user_id);
 
@@ -297,6 +297,6 @@ Consider migration when:
 - `contexts/AuthContext.tsx` — Single file to update
 
 **Database (portable as-is):**
-- `supabase/schemas/07_functions.sql` — Standard PL/pgSQL
-- `supabase/schemas/08_triggers.sql` — Standard Postgres triggers
-- `supabase/schemas/11_rls_policies.sql` — Convert to backend middleware
+- `supabase/schemas/08_functions.sql` — Standard PL/pgSQL
+- `supabase/schemas/09_triggers.sql` — Standard Postgres triggers
+- `supabase/schemas/12_rls_policies.sql` — Convert to backend middleware

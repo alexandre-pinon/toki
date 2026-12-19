@@ -6,7 +6,8 @@ CREATE TABLE IF NOT EXISTS "public"."meals" (
     "recipe_id" "uuid" NOT NULL,
     "date" "date" NOT NULL,
     "servings" smallint NOT NULL,
-    "user_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "user_id" "uuid" DEFAULT "auth"."uid"(),
+    "household_id" "uuid" DEFAULT "public"."my_household_id"() NOT NULL,
     CONSTRAINT "meal_servings_check" CHECK (("servings" > 0))
 );
 
@@ -19,7 +20,10 @@ ALTER TABLE ONLY "public"."meals"
     ADD CONSTRAINT "meal_recipe_id_fkey" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipes"("id") ON UPDATE CASCADE ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."meals"
-    ADD CONSTRAINT "meal_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON UPDATE CASCADE ON DELETE RESTRICT;
+    ADD CONSTRAINT "meal_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON UPDATE CASCADE ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."meals"
+    ADD CONSTRAINT "meals_household_id_fkey" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON UPDATE CASCADE ON DELETE CASCADE;
 
 -- Owner
 ALTER TABLE "public"."meals" OWNER TO "postgres";

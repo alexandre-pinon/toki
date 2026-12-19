@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS "public"."recipes" (
     "instructions" "jsonb",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone NOT NULL,
-    "user_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "user_id" "uuid" DEFAULT "auth"."uid"(),
+    "household_id" "uuid" DEFAULT "public"."my_household_id"() NOT NULL,
     "image_url" "text",
     "times_done" bigint DEFAULT '0'::bigint NOT NULL,
     "last_time_done" "date",
@@ -23,7 +24,10 @@ ALTER TABLE ONLY "public"."recipes"
 
 -- Foreign key to auth.users
 ALTER TABLE ONLY "public"."recipes"
-    ADD CONSTRAINT "recipes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON UPDATE CASCADE ON DELETE RESTRICT;
+    ADD CONSTRAINT "recipes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON UPDATE CASCADE ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."recipes"
+    ADD CONSTRAINT "recipes_household_id_fkey" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON UPDATE CASCADE ON DELETE CASCADE;
 
 -- Owner
 ALTER TABLE "public"."recipes" OWNER TO "postgres";

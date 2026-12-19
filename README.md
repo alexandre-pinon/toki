@@ -8,18 +8,20 @@ A shopping list app built with Expo and Supabase.
 2. `supabase start`: applies `supabase/migrations/` and loads `supabase/seed.sql`. `supabase db reset` reloads them.
 3. `APP_PROFILE=dev npx expo start --dev-client`: the dev profile points at the local stack and shows an email login under the Google button.
 
-Seeded users, both with password `password123`:
+Seeded users, all with password `password123`:
 
 | Email | Data |
 | --- | --- |
-| `alice@example.com` | 3 Recipes, 2 upcoming Meals, their Shopping items and one added by hand |
-| `bob@example.com` | none |
+| `alice@example.com` | shares a Household with Bob: 3 Recipes, 2 upcoming Meals, their Shopping items and one added by hand |
+| `bob@example.com` | same Household as Alice |
+| `chloe@example.com` | empty Solo household |
+| `oscar@example.com` | another Household with 1 Recipe and 1 Meal |
 
 Preview and prod builds read `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` and show no email login.
 
 ## Tests
 
-`supabase test db` runs the pgTAP tests in `supabase/tests/` against the local stack. `supabase/tests/recipes_rls_test.sql` shows how to act as a seeded user through JWT claims. CI (`.github/workflows/ci.yml`) runs typecheck, lint and these tests on every pull request.
+`supabase test db` runs the pgTAP tests in `supabase/tests/` against the local stack. `supabase/tests/household_isolation_test.sql` shows how to act as a seeded user through JWT claims. CI (`.github/workflows/ci.yml`) runs typecheck, lint and these tests on every pull request.
 
 ## Features
 

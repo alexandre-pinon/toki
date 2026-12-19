@@ -31,7 +31,7 @@ export const RecipeListProvider = ({ children }: PropsWithChildren) => {
 
       try {
         setIsLoading(!options?.skipLoading);
-        const recipes = await getRecipes(session.user.id);
+        const recipes = await getRecipes();
         setRecipes(recipes);
       } catch (error) {
         if (!isNetworkError(error)) {

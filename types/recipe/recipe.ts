@@ -13,7 +13,6 @@ export type Recipe = {
   servings: number;
   timesDone: number;
   lastTimeDone?: Temporal.PlainDate;
-  userId: string;
 };
 
 export type RecipeTimeFields = keyof Pick<Recipe, "preparationTime" | "cookingTime" | "restTime">;
@@ -36,7 +35,7 @@ export type RecipeIngredient = {
 export type FormRecipeIngredient = Omit<RecipeIngredient, "recipeId" | "ingredientId"> & { ingredientId?: string };
 
 export type RecipeUpsertData = {
-  recipe: Omit<Recipe, "timesDone" | "lastTimeDone" | "userId"> & { imageType?: string };
+  recipe: Omit<Recipe, "timesDone" | "lastTimeDone"> & { imageType?: string };
   ingredients: Omit<RecipeIngredient, "recipeId" | "name" | "category">[];
   instructions: string[];
 };

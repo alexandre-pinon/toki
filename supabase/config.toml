@@ -58,16 +58,17 @@ enabled = true
 schema_paths = [
   "./schemas/01_extensions.sql",
   "./schemas/02_enums.sql",
-  "./schemas/03_tables_ingredients.sql",
-  "./schemas/04_tables_recipes.sql",
-  "./schemas/05_tables_meals.sql",
-  "./schemas/06_tables_shopping.sql",
-  "./schemas/07_functions.sql",
-  "./schemas/08_triggers.sql",
-  "./schemas/09_indexes.sql",
-  "./schemas/10_views.sql",
-  "./schemas/11_rls_policies.sql",
-  "./schemas/12_storage_policies.sql",
+  "./schemas/03_tables_households.sql",
+  "./schemas/04_tables_ingredients.sql",
+  "./schemas/05_tables_recipes.sql",
+  "./schemas/06_tables_meals.sql",
+  "./schemas/07_tables_shopping.sql",
+  "./schemas/08_functions.sql",
+  "./schemas/09_triggers.sql",
+  "./schemas/10_indexes.sql",
+  "./schemas/11_views.sql",
+  "./schemas/12_rls_policies.sql",
+  "./schemas/13_storage_policies.sql",
 ]
 
 [db.seed]

@@ -5,7 +5,6 @@ export type Meal = {
   recipeId: string;
   date: Temporal.PlainDate;
   servings: number;
-  userId: string;
 };
 
 export type MealWithRecipe = {
@@ -13,7 +12,6 @@ export type MealWithRecipe = {
   recipeId: string;
   date: Temporal.PlainDate;
   servings: number;
-  userId: string;
   recipe: {
     id: string;
     name: string;
@@ -22,4 +20,4 @@ export type MealWithRecipe = {
   };
 };
 
-export type MealCreateData = Omit<Meal, "id" | "userId">;
+export type MealCreateData = Omit<Meal, "id">;

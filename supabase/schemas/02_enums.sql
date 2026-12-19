@@ -72,7 +72,8 @@ CREATE TYPE "public"."ingredient_tag" AS ENUM (
     'fish',
     'pasta',
     'rice',
-    'potato'
+    'potato',
+    'veau'
 );
 
 ALTER TYPE "public"."ingredient_tag" OWNER TO "postgres";

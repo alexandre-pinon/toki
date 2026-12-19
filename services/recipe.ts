@@ -2,11 +2,12 @@ import { getDbResponseDataOrThrow, supabase } from "@/lib/supabase";
 import type { Recipe, RecipeDetails, RecipeIngredient, RecipeUpsertData } from "@/types/recipe/recipe";
 import { byShoppingItemCategoryOrder } from "@/types/shopping/shopping-item-category";
 import mime from "mime";
+import { getMyHouseholdId } from "@/services/household";
 import { refreshImageCache, removeImage, uploadImage } from "./image";
 
-export const getRecipes = async (userId: string): Promise<Recipe[]> => {
+export const getRecipes = async (): Promise<Recipe[]> => {
   const recipes = getDbResponseDataOrThrow(
-    await supabase.from("recipes").select("*").eq("user_id", userId).order("name"),
+    await supabase.from("recipes").select("*").order("name"),
   );
 
   return recipes.map((recipe) => ({
@@ -19,7 +20,6 @@ export const getRecipes = async (userId: string): Promise<Recipe[]> => {
     restTime: recipe.rest_time ?? undefined,
     servings: recipe.servings,
     timesDone: recipe.times_done,
-    userId: recipe.user_id,
     lastTimeDone: recipe.last_time_done ? Temporal.PlainDate.from(recipe.last_time_done) : undefined,
   }));
 };
@@ -64,7 +64,6 @@ export const findRecipeById = async (id: string): Promise<RecipeDetails | null> 
       restTime: recipe.rest_time ?? undefined,
       servings: recipe.servings,
       timesDone: recipe.times_done,
-      userId: recipe.user_id,
       lastTimeDone: recipe.last_time_done ? Temporal.PlainDate.from(recipe.last_time_done) : undefined,
     },
     ingredients: recipeIngredients
@@ -83,7 +82,8 @@ export const findRecipeById = async (id: string): Promise<RecipeDetails | null> 
 
 export const upsertRecipe = async ({ recipe, ingredients, instructions }: RecipeUpsertData): Promise<void> => {
   if (recipe.imageUrl && recipe.imageType && recipe.imageUrl.startsWith("file://")) {
-    const filePath = `recipes/${recipe.id}.${mime.getExtension(recipe.imageType)}`;
+    const householdId = await getMyHouseholdId();
+    const filePath = `${householdId}/recipes/${recipe.id}.${mime.getExtension(recipe.imageType)}`;
     const uploadedImagePath = await uploadImage(recipe.imageUrl, filePath, recipe.imageType);
     recipe.imageUrl = uploadedImagePath;
     setTimeout(
@@ -152,7 +152,7 @@ export const deleteRecipe = async (id: string) => {
 
   if (deletedRecipe.image_url) {
     const fileExtension = deletedRecipe.image_url.split(".").at(-1);
-    await removeImage(`recipes/${id}.${fileExtension}`);
+    await removeImage(`${deletedRecipe.household_id}/recipes/${id}.${fileExtension}`);
   }
 };
 

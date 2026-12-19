@@ -40,7 +40,6 @@ export default function AddItemScreen() {
       unit,
       checked: false,
       category,
-      userId: session.user.id,
     });
 
     router.back();

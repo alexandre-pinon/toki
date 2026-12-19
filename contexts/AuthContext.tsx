@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { ensureHousehold } from "@/services/household";
 import { isNetworkError, showNetworkErrorAlert } from "@/utils/network-error";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 import type { Session } from "@supabase/supabase-js";
@@ -18,7 +19,31 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [authSession, setAuthSession] = useState<Session | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+
+  useEffect(() => {
+    if (!authSession) {
+      setSession(null);
+      return;
+    }
+
+    let isCurrent = true;
+    ensureHousehold()
+      .then(() => {
+        if (isCurrent) setSession(authSession);
+      })
+      .catch((error) => {
+        if (!isNetworkError(error)) {
+          throw error;
+        }
+        showNetworkErrorAlert();
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [authSession]);
 
   useEffect(() => {
     GoogleSignin.configure({
@@ -26,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+      setAuthSession(session);
     }).catch((error) => {
       if (!isNetworkError(error)) {
         throw error;
@@ -37,7 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
+      setAuthSession(session);
     });
 
     return () => subscription.unsubscribe();

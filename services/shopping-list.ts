@@ -3,12 +3,9 @@ import { getDbResponseDataOrThrow, supabase } from "../lib/supabase";
 import { byEarliestMealDate, type AggregatedShoppingItem, type ShoppingItem } from "../types/shopping/shopping-item";
 import type { ShoppingListSection } from "../types/shopping/shopping-list";
 
-export const getShoppingListItems = async (userId: string): Promise<ShoppingListSection[]> => {
-  const getShoppingItemsQuery = supabase.from("shopping_items").select().eq("user_id", userId).is("meal_id", null);
-  const getUpcomingMealsShoppingItemsQuery = supabase
-    .from("upcoming_meals_shopping_items")
-    .select()
-    .eq("user_id", userId);
+export const getShoppingListItems = async (): Promise<ShoppingListSection[]> => {
+  const getShoppingItemsQuery = supabase.from("shopping_items").select().is("meal_id", null);
+  const getUpcomingMealsShoppingItemsQuery = supabase.from("upcoming_meals_shopping_items").select();
 
   const [
     { data: items, error: itemsError },
@@ -26,7 +23,6 @@ export const getShoppingListItems = async (userId: string): Promise<ShoppingList
     quantity: item.quantity ?? undefined,
     unit: item.unit ?? undefined,
     checked: item.checked,
-    userId: item.user_id,
   }));
   const aggregatedItemsFromUpcomingMeals: AggregatedShoppingItem[] = upcomingMealsShoppingItems.map((item) => ({
     ids: item.ids ?? [],
@@ -36,7 +32,6 @@ export const getShoppingListItems = async (userId: string): Promise<ShoppingList
     quantity: item.quantity ?? undefined,
     earliestMealDate: item.meal_date ? Temporal.PlainDate.from(item.meal_date) : undefined,
     checked: item.checked ?? false,
-    userId: item.user_id ?? "",
   }));
 
   const itemsByCategory = [...aggregatedItemsFromUpcomingMeals, ...aggregatedItemsFromShoppingItems].reduce(
@@ -66,7 +61,6 @@ export const addShoppingListItem = async (item: Omit<ShoppingItem, "id">) => {
       unit: item.unit,
       checked: item.checked,
       category: item.category,
-      user_id: item.userId,
       updated_at: Temporal.Now.plainDateTimeISO().toString(),
     }),
   );

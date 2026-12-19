@@ -2,7 +2,7 @@
 CREATE OR REPLACE VIEW "public"."upcoming_meals_shopping_items" WITH ("security_invoker"='on') AS
  WITH "normalized_quantities" AS (
          SELECT "shopping_items"."id",
-            "shopping_items"."user_id",
+            "shopping_items"."household_id",
             "shopping_items"."name",
             "shopping_items"."category",
             "shopping_items"."unit",
@@ -20,10 +20,10 @@ CREATE OR REPLACE VIEW "public"."upcoming_meals_shopping_items" WITH ("security_
             "shopping_items"."meal_date",
             "shopping_items"."checked"
            FROM "public"."shopping_items"
-          WHERE ("shopping_items"."meal_date" >= CURRENT_DATE)
+          WHERE (("shopping_items"."meal_date" >= CURRENT_DATE) AND ("shopping_items"."household_id" = "public"."my_household_id"()))
         ), "weight_volume_items" AS (
          SELECT "array_agg"("normalized_quantities"."id") AS "ids",
-            "normalized_quantities"."user_id",
+            "normalized_quantities"."household_id",
             "normalized_quantities"."name",
             "normalized_quantities"."category",
                 CASE
@@ -58,10 +58,10 @@ CREATE OR REPLACE VIEW "public"."upcoming_meals_shopping_items" WITH ("security_
             "bool_and"("normalized_quantities"."checked") AS "checked"
            FROM "normalized_quantities"
           WHERE ("normalized_quantities"."unit_family" IS NOT NULL)
-          GROUP BY "normalized_quantities"."user_id", "normalized_quantities"."name", "normalized_quantities"."unit_family", "normalized_quantities"."category"
+          GROUP BY "normalized_quantities"."household_id", "normalized_quantities"."name", "normalized_quantities"."unit_family", "normalized_quantities"."category"
         ), "other_items" AS (
          SELECT "array_agg"("normalized_quantities"."id") AS "ids",
-            "normalized_quantities"."user_id",
+            "normalized_quantities"."household_id",
             "normalized_quantities"."name",
             "normalized_quantities"."category",
             "normalized_quantities"."unit",
@@ -70,10 +70,10 @@ CREATE OR REPLACE VIEW "public"."upcoming_meals_shopping_items" WITH ("security_
             "bool_and"("normalized_quantities"."checked") AS "checked"
            FROM "normalized_quantities"
           WHERE ("normalized_quantities"."unit_family" IS NULL)
-          GROUP BY "normalized_quantities"."user_id", "normalized_quantities"."name", "normalized_quantities"."unit", "normalized_quantities"."category"
+          GROUP BY "normalized_quantities"."household_id", "normalized_quantities"."name", "normalized_quantities"."unit", "normalized_quantities"."category"
         )
  SELECT "weight_volume_items"."ids",
-    "weight_volume_items"."user_id",
+    "weight_volume_items"."household_id",
     "weight_volume_items"."name",
     "weight_volume_items"."category",
     "weight_volume_items"."unit",
@@ -83,7 +83,7 @@ CREATE OR REPLACE VIEW "public"."upcoming_meals_shopping_items" WITH ("security_
    FROM "weight_volume_items"
 UNION ALL
  SELECT "other_items"."ids",
-    "other_items"."user_id",
+    "other_items"."household_id",
     "other_items"."name",
     "other_items"."category",
     "other_items"."unit",
