@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { isNetworkError, showNetworkErrorAlert } from "@/utils/network-error";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
-import { isAuthApiError, type Session } from "@supabase/supabase-js";
+import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
 
@@ -88,12 +88,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!error) {
       return;
     }
-    if (isAuthApiError(error)) {
-      Alert.alert("Connexion impossible", "Email ou mot de passe incorrect.");
-      return;
-    }
     if (isNetworkError(error)) {
       showNetworkErrorAlert();
+      return;
+    }
+    if (error.code === "invalid_credentials") {
+      Alert.alert("Connexion impossible", "Email ou mot de passe incorrect.");
       return;
     }
     throw error;
