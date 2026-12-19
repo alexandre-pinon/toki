@@ -83,6 +83,7 @@ export default ({ config }) => {
         projectId: "0405d06b-39b8-4e1b-9ecf-8d18b75fd7ef",
       },
       profile,
+      appStoreUrl: "https://apps.apple.com/fr/app/toki",
     },
   };
 };
