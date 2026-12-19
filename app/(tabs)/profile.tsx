@@ -32,7 +32,8 @@ export default function ProfileScreen() {
 
   const loadHouseholdMembers = useCallback(async () => {
     try {
-      setHouseholdMembers(await getHouseholdMembers());
+      const members = await getHouseholdMembers();
+      setHouseholdMembers(members);
     } catch (error) {
       rethrowUnlessNetworkError(error);
     }
@@ -86,7 +87,8 @@ export default function ProfileScreen() {
   const askThenJoinHousehold = async (inviteCode: string) => {
     try {
       const freshMembers = await getHouseholdMembers();
-      if (freshMembers.length > 1) {
+      const joinDeletesCurrentHousehold = freshMembers.length <= 1;
+      if (!joinDeletesCurrentHousehold) {
         runHouseholdChange(() => joinHousehold(inviteCode));
         return;
       }
@@ -121,20 +123,25 @@ export default function ProfileScreen() {
     );
   };
 
-  const handleLeave = () => {
-    const leaveIsRefused = householdMembers.length <= 1;
-    if (leaveIsRefused) {
-      runHouseholdChange(leaveHousehold);
-      return;
+  const handleLeave = async () => {
+    try {
+      const freshMembers = await getHouseholdMembers();
+      const isOnlyMember = freshMembers.length <= 1;
+      if (isOnlyMember) {
+        runHouseholdChange(leaveHousehold);
+        return;
+      }
+      confirmThenRunHouseholdChange(
+        {
+          title: "Quitter le foyer ?",
+          message: "Vous repartirez avec un foyer vide. Les données partagées restent aux autres membres.",
+          confirmLabel: "Quitter",
+        },
+        leaveHousehold,
+      );
+    } catch (error) {
+      alertHouseholdError(error);
     }
-    confirmThenRunHouseholdChange(
-      {
-        title: "Quitter le foyer ?",
-        message: "Vous repartirez avec un foyer vide. Les données partagées restent aux autres membres.",
-        confirmLabel: "Quitter",
-      },
-      leaveHousehold,
-    );
   };
 
   const handleLogout = async () => {

@@ -8,7 +8,7 @@ export function HouseholdMemberList({ members }: { members: HouseholdMember[] })
       <Text style={styles.title}>Mon foyer</Text>
       {members.map((member) => (
         <Text key={member.userId} style={styles.member}>
-          {member.name}
+          {member.name ?? "Sans nom"}
         </Text>
       ))}
     </View>

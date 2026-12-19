@@ -5,7 +5,7 @@ import { PostgrestError } from "@supabase/supabase-js";
 
 const fromDatabaseToDomain = (dbMember: Pick<DBRow<"household_members">, "user_id" | "name">): HouseholdMember => ({
   userId: dbMember.user_id,
-  name: dbMember.name ?? "Sans nom",
+  name: dbMember.name ?? undefined,
 });
 
 const rethrowAsHouseholdRuleError = (error: unknown): never => {
