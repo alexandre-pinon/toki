@@ -82,7 +82,8 @@ export const findRecipeById = async (id: string): Promise<RecipeDetails | null> 
 
 export const upsertRecipe = async ({ recipe, ingredients, instructions }: RecipeUpsertData): Promise<void> => {
   if (recipe.imageUrl && recipe.imageType && recipe.imageUrl.startsWith("file://")) {
-    const filePath = `${await getMyHouseholdId()}/recipes/${recipe.id}.${mime.getExtension(recipe.imageType)}`;
+    const householdId = await getMyHouseholdId();
+    const filePath = `${householdId}/recipes/${recipe.id}.${mime.getExtension(recipe.imageType)}`;
     const uploadedImagePath = await uploadImage(recipe.imageUrl, filePath, recipe.imageType);
     recipe.imageUrl = uploadedImagePath;
     setTimeout(
