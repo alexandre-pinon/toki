@@ -194,8 +194,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       showNetworkErrorAlert();
       return false;
     }
-    await GoogleSignin.signOut();
     await supabase.auth.signOut({ scope: "local" });
+    await GoogleSignin.signOut().catch((error) => console.warn("Google sign out after account deletion failed", error));
     return true;
   };
 

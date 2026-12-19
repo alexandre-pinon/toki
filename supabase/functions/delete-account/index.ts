@@ -31,7 +31,7 @@ async function deleteCallerAccount(req: Request): Promise<Response> {
     const user = await requireAuthenticatedCaller(admin, req);
     const body: DeleteAccountRequest = await req.json().catch(() => ({}));
 
-    const appleUserId: string | undefined = user.identities?.find((identity) => identity.provider === "apple")?.identity_data?.sub;
+    const appleUserId = user.identities?.find((identity) => identity.provider === "apple")?.identity_data?.sub;
     if (appleUserId) {
       await revokeSignInWithApple(body, appleUserId);
     }
@@ -78,20 +78,20 @@ const revokeSignInWithApple = async (body: DeleteAccountRequest, appleUserId: st
   }
 
   const clientSecret = await createAppleClientSecret(appleClientId);
-  const appleClient = { client_id: appleClientId, client_secret: clientSecret };
-  const refreshToken = await exchangeAuthorizationCodeForRefreshToken(appleClient, appleAuthorizationCode, appleUserId);
-  await revokeAppleRefreshToken(appleClient, refreshToken);
+  const appleCredentials = { client_id: appleClientId, client_secret: clientSecret };
+  const refreshToken = await exchangeAuthorizationCodeForRefreshToken(appleCredentials, appleAuthorizationCode, appleUserId);
+  await revokeAppleRefreshToken(appleCredentials, refreshToken);
 };
 
 type AppleClientCredentials = { client_id: string; client_secret: string };
 
 const exchangeAuthorizationCodeForRefreshToken = async (
-  appleClient: AppleClientCredentials,
+  appleCredentials: AppleClientCredentials,
   appleAuthorizationCode: string,
   appleUserId: string,
 ): Promise<string> => {
   const response = await postToApple("/auth/token", {
-    ...appleClient,
+    ...appleCredentials,
     code: appleAuthorizationCode,
     grant_type: "authorization_code",
   });
@@ -102,9 +102,9 @@ const exchangeAuthorizationCodeForRefreshToken = async (
   return refreshToken;
 };
 
-const revokeAppleRefreshToken = async (appleClient: AppleClientCredentials, refreshToken: string): Promise<void> => {
+const revokeAppleRefreshToken = async (appleCredentials: AppleClientCredentials, refreshToken: string): Promise<void> => {
   await postToApple("/auth/revoke", {
-    ...appleClient,
+    ...appleCredentials,
     token: refreshToken,
     token_type_hint: "refresh_token",
   });
