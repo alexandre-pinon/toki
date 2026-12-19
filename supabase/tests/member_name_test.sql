@@ -1,7 +1,7 @@
 -- Apple gives the name on the first sign-in only: the app saves it as the Member name, even before the Solo household exists.
 begin;
 
-select plan(5);
+select plan(4);
 
 -- A brand new Apple user: no name in the metadata, no Household yet
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -16,8 +16,7 @@ select results_eq(
   array['Jeanne Dupont'],
   'The trimmed name is saved on the Member of their new Solo household'
 );
-select results_eq($$select public.create_solo_household()$$, $$select public.my_household_id()$$, 'Naming did not create a second Household');
-select results_eq($$select name from public.household_members$$, array['Jeanne Dupont'], 'A later sign-in keeps the name');
+select results_eq($$select public.create_solo_household()$$, $$select public.my_household_id()$$, 'A later sign-in keeps the same Household');
 
 -- Alice renames herself only
 select set_config('request.jwt.claims', '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}', true);

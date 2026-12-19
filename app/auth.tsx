@@ -35,6 +35,7 @@ export default function AuthScreen() {
             buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
             cornerRadius={BUTTON_CORNER_RADIUS}
             onPress={signInWithApple}
+            accessibilityState={{ disabled: isOffline }}
             style={styles.button}
           />
           <TouchableOpacity
@@ -42,9 +43,10 @@ export default function AuthScreen() {
             onPress={signInWithGoogle}
             accessibilityRole="button"
             accessibilityLabel="Continuer avec Google"
+            accessibilityState={{ disabled: isOffline }}
           >
             <Ionicons name="logo-google" size={18} color={colors.black} />
-            <Text style={styles.googleButtonText}>Continuer avec Google</Text>
+            <Text style={[typography.bodyLarge, styles.googleButtonText]}>Continuer avec Google</Text>
           </TouchableOpacity>
         </View>
         {offersSeededUserLogin && <SeededUserLoginForm />}
@@ -100,8 +102,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   googleButtonText: {
-    fontSize: 17,
-    fontWeight: "500",
     color: colors.black,
   },
 });
