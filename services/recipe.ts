@@ -2,7 +2,7 @@ import { getDbResponseDataOrThrow, supabase } from "@/lib/supabase";
 import type { Recipe, RecipeDetails, RecipeIngredient, RecipeUpsertData } from "@/types/recipe/recipe";
 import { byShoppingItemCategoryOrder } from "@/types/shopping/shopping-item-category";
 import mime from "mime";
-import { getMyHouseholdId } from "./household";
+import { getMyHouseholdId } from "@/services/household";
 import { refreshImageCache, removeImage, uploadImage } from "./image";
 
 export const getRecipes = async (): Promise<Recipe[]> => {
@@ -20,7 +20,7 @@ export const getRecipes = async (): Promise<Recipe[]> => {
     restTime: recipe.rest_time ?? undefined,
     servings: recipe.servings,
     timesDone: recipe.times_done,
-        lastTimeDone: recipe.last_time_done ? Temporal.PlainDate.from(recipe.last_time_done) : undefined,
+    lastTimeDone: recipe.last_time_done ? Temporal.PlainDate.from(recipe.last_time_done) : undefined,
   }));
 };
 
@@ -64,7 +64,7 @@ export const findRecipeById = async (id: string): Promise<RecipeDetails | null> 
       restTime: recipe.rest_time ?? undefined,
       servings: recipe.servings,
       timesDone: recipe.times_done,
-            lastTimeDone: recipe.last_time_done ? Temporal.PlainDate.from(recipe.last_time_done) : undefined,
+      lastTimeDone: recipe.last_time_done ? Temporal.PlainDate.from(recipe.last_time_done) : undefined,
     },
     ingredients: recipeIngredients
       .map((item) => ({

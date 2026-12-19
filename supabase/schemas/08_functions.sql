@@ -202,12 +202,18 @@ begin
     raise exception 'not authenticated' using errcode = '42501';
   end if;
 
+  perform pg_advisory_xact_lock(hashtext(caller_id::text));
+
   select household_id into new_household_id
   from public.household_members
   where user_id = caller_id;
 
   if new_household_id is not null then
     return new_household_id;
+  end if;
+
+  if not exists (select 1 from auth.users where id = caller_id) then
+    raise exception 'user not found' using errcode = '42501';
   end if;
 
   insert into public.households default values returning id into new_household_id;

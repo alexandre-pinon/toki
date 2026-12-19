@@ -1,7 +1,7 @@
 -- Per-user rows from before Households end up as one Household per user that owns all of them.
 begin;
 
-select plan(8);
+select plan(9);
 
 -- Rebuild the pre-Household shape: rows carry only user_id, the Ingredient catalog has no owner.
 alter table public.recipes alter column household_id drop not null, alter column household_id drop default;
@@ -34,6 +34,12 @@ insert into public.shopping_items (user_id, name, category, updated_at)
 values ('e0000000-0000-0000-0000-000000000001', 'lait', 'dairy_products', now());
 
 select public.backfill_households();
+
+select results_eq(
+  $$select count(distinct household_id), count(*) from public.household_members where user_id in ('e0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000002')$$,
+  $$values (2::bigint, 2::bigint)$$,
+  'Each legacy user is the only Member of their own Solo household'
+);
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "e0000000-0000-0000-0000-000000000001", "role": "authenticated"}', true);

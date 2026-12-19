@@ -1,7 +1,7 @@
 -- Oscar is an outsider: he can't read or change the Household of Alice and Bob, even with known ids.
 begin;
 
-select plan(22);
+select plan(30);
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "44444444-4444-4444-4444-444444444444", "role": "authenticated"}', true);
@@ -46,6 +46,17 @@ select is_empty($$update public.recipes set name = 'Volé' where id = 'b0000000-
 select is_empty($$update public.meals set servings = 9 where id = 'c0000000-0000-0000-0000-000000000001' returning id$$, 'Outsider updates no Meal of another Household');
 select is_empty($$update public.ingredients set name = 'Volé' where id = 'a0000000-0000-0000-0000-000000000001' returning id$$, 'Outsider updates no Ingredient of another Household');
 select is_empty($$update public.shopping_items set checked = true where household_id = 'd0000000-0000-0000-0000-000000000001' returning id$$, 'Outsider updates no Shopping item of another Household');
+select is_empty($$update public.recipes_to_ingredients set quantity = 9 where recipe_id = 'b0000000-0000-0000-0000-000000000001' returning recipe_id$$, 'Outsider updates no Recipe ingredient of another Household');
+select is_empty($$update public.households set id = id where id = 'd0000000-0000-0000-0000-000000000001' returning id$$, 'Outsider updates no Household');
+select is_empty($$update public.household_members set name = 'Volé' where household_id = 'd0000000-0000-0000-0000-000000000001' returning user_id$$, 'Outsider updates no Member of another Household');
+select throws_ok(
+  $$insert into public.households default values$$,
+  '42501', null, 'Outsider inserts no Household'
+);
+select throws_ok(
+  $$insert into public.household_members (user_id, household_id, name) values ('44444444-4444-4444-4444-444444444444', 'd0000000-0000-0000-0000-000000000001', 'Oscar')$$,
+  '42501', null, 'Outsider joins no Household'
+);
 select throws_ok(
   $$update public.recipes set household_id = 'd0000000-0000-0000-0000-000000000001' where id = 'b0000000-0000-0000-0000-000000000101'$$,
   '42501', null, 'Outsider moves no Recipe into another Household'
@@ -54,6 +65,9 @@ select is_empty($$delete from public.recipes where id = 'b0000000-0000-0000-0000
 select is_empty($$delete from public.meals where id = 'c0000000-0000-0000-0000-000000000001' returning id$$, 'Outsider deletes no Meal of another Household');
 select is_empty($$delete from public.ingredients where id = 'a0000000-0000-0000-0000-000000000001' returning id$$, 'Outsider deletes no Ingredient of another Household');
 select is_empty($$delete from public.shopping_items where household_id = 'd0000000-0000-0000-0000-000000000001' returning id$$, 'Outsider deletes no Shopping item of another Household');
+select is_empty($$delete from public.recipes_to_ingredients where recipe_id = 'b0000000-0000-0000-0000-000000000001' returning recipe_id$$, 'Outsider deletes no Recipe ingredient of another Household');
+select is_empty($$delete from public.households where id = 'd0000000-0000-0000-0000-000000000001' returning id$$, 'Outsider deletes no Household');
+select is_empty($$delete from public.household_members where household_id = 'd0000000-0000-0000-0000-000000000001' returning user_id$$, 'Outsider deletes no Member of another Household');
 
 select * from finish();
 

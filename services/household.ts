@@ -1,7 +1,7 @@
 import { getDbResponseDataOrThrow, supabase } from "@/lib/supabase";
 
-export const getOrCreateSoloHouseholdId = async (): Promise<string> => {
-  return getDbResponseDataOrThrow(await supabase.rpc("create_solo_household"));
+export const ensureHousehold = async (): Promise<void> => {
+  getDbResponseDataOrThrow(await supabase.rpc("create_solo_household"));
 };
 
 export const getMyHouseholdId = async (): Promise<string> => {

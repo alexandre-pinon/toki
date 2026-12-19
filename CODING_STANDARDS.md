@@ -30,7 +30,7 @@ New imports use the `@/` alias.
 - `supabase/schemas/` is the source of truth. Edit it, then generate the migration against the local stack with `supabase db diff -f <name>`, apply with `supabase migration up`, regenerate types with `supabase gen types --local > lib/database.types.ts`.
 - `db diff` misses data changes and `alter policy`: write those as hand-written migrations, and drop then recreate a changed policy.
 - Migrations stay generic: they never name a user, an email or a row id. User-specific data moves are one-off scripts run against production and left uncommitted.
-- Every data table carries `household_id`, and its row-level security checks household membership (ADR 0002). Target state from BOO-73: tables still use `user_id` until it lands.
+- Every data table carries `household_id`, and its row-level security checks household membership (ADR 0002). Data rows are owned by `household_id`. `user_id` is a nullable author trace, dropped in BOO-75.
 - Rules about who may do what (join, leave, seed **Starter content**) live in SQL functions called through RPC, not in the app. The database fills `household_id` from the caller, the app never sends it.
 
 ## Checks
