@@ -316,3 +316,140 @@ $$;
 ALTER FUNCTION "public"."backfill_households"() OWNER TO "postgres";
 
 REVOKE ALL ON FUNCTION "public"."backfill_households"() FROM PUBLIC, "anon", "authenticated";
+
+-- Error codes the app maps to French alerts:
+-- TK001 unknown Invite code, TK002 used, TK003 expired, TK004 already a Member, TK005 only Member can't leave.
+
+CREATE OR REPLACE FUNCTION "public"."create_invite_code"() RETURNS "text"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  -- No I, O, 0 or 1: a code is typed by hand
+  code_alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  caller_household_id uuid := public.my_household_id();
+  new_code text;
+begin
+  if caller_household_id is null then
+    raise exception 'no household' using errcode = '42501';
+  end if;
+
+  loop
+    select string_agg(substr(code_alphabet, 1 + get_byte(random_bytes, position) % length(code_alphabet), 1), '')
+    into new_code
+    from extensions.gen_random_bytes(6) as random_bytes, generate_series(0, 5) as position;
+
+    insert into public.household_invites (code, household_id, created_by)
+    values (new_code, caller_household_id, (select auth.uid()))
+    on conflict (code) do nothing;
+
+    exit when found;
+  end loop;
+
+  return new_code;
+end;
+$$;
+
+ALTER FUNCTION "public"."create_invite_code"() OWNER TO "postgres";
+
+-- Moves the caller into the code's Household. A previous Household left without Members is deleted with its data.
+CREATE OR REPLACE FUNCTION "public"."join_household"("invite_code" "text") RETURNS "uuid"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  caller_id uuid := (select auth.uid());
+  invite public.household_invites;
+  previous_household_id uuid;
+begin
+  if caller_id is null or not exists (select 1 from auth.users where id = caller_id) then
+    raise exception 'not authenticated' using errcode = '42501';
+  end if;
+
+  select * into invite
+  from public.household_invites
+  where code = upper(btrim(invite_code))
+  for update;
+
+  if not found then
+    raise exception 'unknown invite code' using errcode = 'TK001';
+  end if;
+  if invite.used_at is not null then
+    raise exception 'invite code already used' using errcode = 'TK002';
+  end if;
+  if invite.expires_at <= now() then
+    raise exception 'invite code expired' using errcode = 'TK003';
+  end if;
+
+  select household_id into previous_household_id
+  from public.household_members
+  where user_id = caller_id
+  for update;
+
+  if previous_household_id = invite.household_id then
+    raise exception 'already a member' using errcode = 'TK004';
+  end if;
+
+  -- Serialises with other Members joining or leaving, so the last one out deletes the Household
+  perform 1 from public.households where id = previous_household_id for update;
+
+  update public.household_invites
+  set used_by = caller_id, used_at = now()
+  where code = invite.code;
+
+  insert into public.household_members (user_id, household_id, name)
+  select u.id, invite.household_id, coalesce(u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name')
+  from auth.users u
+  where u.id = caller_id
+  on conflict (user_id) do update set household_id = excluded.household_id, joined_at = now();
+
+  if previous_household_id is not null
+    and not exists (select 1 from public.household_members where household_id = previous_household_id) then
+    delete from public.households where id = previous_household_id;
+  end if;
+
+  return invite.household_id;
+end;
+$$;
+
+ALTER FUNCTION "public"."join_household"("invite_code" "text") OWNER TO "postgres";
+
+-- Moves the caller to a new Solo household. Shared data stays with the old Household.
+CREATE OR REPLACE FUNCTION "public"."leave_household"() RETURNS "uuid"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  caller_id uuid := (select auth.uid());
+  previous_household_id uuid;
+  new_household_id uuid;
+begin
+  select household_id into previous_household_id
+  from public.household_members
+  where user_id = caller_id
+  for update;
+
+  if previous_household_id is null then
+    raise exception 'no household' using errcode = '42501';
+  end if;
+
+  perform 1 from public.households where id = previous_household_id for update;
+
+  if not exists (
+    select 1 from public.household_members
+    where household_id = previous_household_id and user_id <> caller_id
+  ) then
+    raise exception 'only member' using errcode = 'TK005';
+  end if;
+
+  insert into public.households default values returning id into new_household_id;
+
+  update public.household_members
+  set household_id = new_household_id, joined_at = now()
+  where user_id = caller_id;
+
+  return new_household_id;
+end;
+$$;
+
+ALTER FUNCTION "public"."leave_household"() OWNER TO "postgres";

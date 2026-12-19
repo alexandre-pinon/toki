@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "household_members": {
+            "household_invites": {
+                  Row: {
+                    "code": string,"created_at": string,"created_by": string | null,"expires_at": string,"household_id": string,"used_at": string | null,"used_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"household_id": string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"household_id"?: string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "household_invites_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"household_members": {
                   Row: {
                     "household_id": string,"joined_at": string,"name": string | null,"user_id": string
                   }
@@ -204,7 +224,16 @@ isOneToOne: false
             "backfill_households":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"create_invite_code":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "create_solo_household":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"join_household":
+{ Args: { "invite_code": string }; Returns: string
+                           },
+"leave_household":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "my_household_id":
