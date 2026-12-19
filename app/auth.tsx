@@ -1,6 +1,8 @@
 import { ShoppingCartIcon } from "@/components/icons/ShoppingCartIcon";
+import { SeededUserLoginForm } from "@/components/SeededUserLoginForm";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNetwork } from "@/contexts/NetworkContext";
+import { offersSeededUserLogin } from "@/lib/app-profile";
 import { colors, typography } from "@/theme";
 import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
 import { Stack } from "expo-router";
@@ -33,6 +35,7 @@ export default function AuthScreen() {
           disabled={isOffline}
           style={[styles.button, isOffline && styles.buttonDisabled]}
         />
+        {offersSeededUserLogin && <SeededUserLoginForm />}
       </View>
     </SafeAreaView>
   );
