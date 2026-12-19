@@ -23,6 +23,19 @@ Preview and prod builds read `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABAS
 
 `supabase test db` runs the pgTAP tests in `supabase/tests/` against the local stack. `supabase/tests/household_isolation_test.sql` shows how to act as a seeded user through JWT claims. CI (`.github/workflows/ci.yml`) runs typecheck, lint and these tests on every pull request.
 
+## Account deletion
+
+`supabase/functions/delete-account` revokes the user's Sign in with Apple token, then deletes the user. It reads these edge function secrets, set with `supabase secrets set` and never committed:
+
+| Secret | Value |
+| --- | --- |
+| `APPLE_TEAM_ID` | Apple developer Team ID |
+| `APPLE_KEY_ID` | id of the Sign in with Apple `.p8` key |
+| `APPLE_PRIVATE_KEY` | the `.p8` key contents |
+| `APPLE_CLIENT_IDS` | allowed bundle ids, comma-separated: `com.alexandrepinon.toki,com.alexandrepinon.toki.preview,com.alexandrepinon.toki.dev` |
+
+Locally, `supabase functions serve` runs it. Email users skip the Apple step.
+
 ## Features
 
 - Create, read, update, and delete shopping list items

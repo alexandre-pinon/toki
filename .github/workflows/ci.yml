@@ -16,6 +16,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: npx tsc --noEmit
       - run: npx expo lint
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check --no-lock supabase/functions/*/index.ts
       - uses: supabase/setup-cli@v3
         with:
           version: 2.121.0

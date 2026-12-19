@@ -34,3 +34,9 @@ CREATE OR REPLACE TRIGGER "delete_shopping_item_on_delete_recipes_to_ingredients
     AFTER DELETE ON "public"."recipes_to_ingredients"
     FOR EACH ROW
     EXECUTE FUNCTION "public"."delete_shopping_item_on_delete_recipes_to_ingredients"();
+
+-- Trigger to delete a Household when its last Member leaves
+CREATE OR REPLACE TRIGGER "delete_household_without_members_trigger"
+    AFTER DELETE ON "public"."household_members"
+    FOR EACH ROW
+    EXECUTE FUNCTION "public"."delete_household_without_members"();
