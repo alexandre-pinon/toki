@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS "public"."shopping_items" (
     "quantity" numeric,
     "checked" boolean DEFAULT false NOT NULL,
     "category" "public"."shopping_item_category" NOT NULL,
-    "user_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "user_id" "uuid" DEFAULT "auth"."uid"(),
+    "household_id" "uuid" DEFAULT "public"."my_household_id"() NOT NULL,
     "unit" "public"."unit_type",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone NOT NULL,
@@ -22,7 +23,10 @@ ALTER TABLE ONLY "public"."shopping_items"
 
 -- Foreign keys
 ALTER TABLE ONLY "public"."shopping_items"
-    ADD CONSTRAINT "shopping_items_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON UPDATE CASCADE ON DELETE RESTRICT;
+    ADD CONSTRAINT "shopping_items_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON UPDATE CASCADE ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."shopping_items"
+    ADD CONSTRAINT "shopping_items_household_id_fkey" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON UPDATE CASCADE ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."shopping_items"
     ADD CONSTRAINT "shopping_items_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "public"."ingredients"("id") ON UPDATE CASCADE ON DELETE CASCADE;

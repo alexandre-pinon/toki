@@ -1,15 +1,14 @@
-import { DBRow, getDbResponseDataOrThrow, OmitDBTimestamps, supabase } from "@/lib/supabase";
+import { DBRow, getDbResponseDataOrThrow, supabase } from "@/lib/supabase";
 import { Meal, MealCreateData, MealWithRecipe } from "@/types/weekly-meals/meal";
 
-const fromDatabaseToDomain = (dbMeal: OmitDBTimestamps<DBRow<"meals">>): Meal => ({
+const fromDatabaseToDomain = (dbMeal: Pick<DBRow<"meals">, "id" | "recipe_id" | "date" | "servings">): Meal => ({
   id: dbMeal.id,
   recipeId: dbMeal.recipe_id,
   date: Temporal.PlainDate.from(dbMeal.date),
   servings: dbMeal.servings,
-  userId: dbMeal.user_id,
 });
 
-export const getUpcomingMeals = async (userId: string): Promise<MealWithRecipe[]> => {
+export const getUpcomingMeals = async (): Promise<MealWithRecipe[]> => {
   const today = Temporal.Now.plainDateISO().toString();
 
   const dbMeals = getDbResponseDataOrThrow(
@@ -21,7 +20,6 @@ export const getUpcomingMeals = async (userId: string): Promise<MealWithRecipe[]
         recipe_id,
         date,
         servings,
-        user_id,
         recipes (
           id,
           name,
@@ -30,7 +28,6 @@ export const getUpcomingMeals = async (userId: string): Promise<MealWithRecipe[]
         )
       `,
       )
-      .eq("user_id", userId)
       .gte("date", today)
       .order("date")
       .order("recipes(name)"),

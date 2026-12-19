@@ -57,7 +57,7 @@ export function ShoppingListProvider({ children }: { children: ReactNode }) {
 
       try {
         setIsLoading(!options?.skipLoading);
-        const items = await getShoppingListItems(session.user.id);
+        const items = await getShoppingListItems();
         setSections(items);
       } catch (error) {
         if (!isNetworkError(error)) {

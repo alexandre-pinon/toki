@@ -30,7 +30,7 @@ export const UpcomingMealsProvider = ({ children }: PropsWithChildren) => {
 
       try {
         setIsLoading(!options?.skipLoading);
-        const meals = await getUpcomingMeals(session.user.id);
+        const meals = await getUpcomingMeals();
         setUpcomingMeals(meals);
       } catch (error) {
         if (!isNetworkError(error)) {

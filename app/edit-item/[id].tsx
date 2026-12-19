@@ -53,7 +53,6 @@ export default function EditItemScreen() {
       unit,
       checked: item.checked,
       category,
-      userId: item.userId,
     });
 
     router.back();

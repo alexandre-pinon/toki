@@ -8,7 +8,6 @@ export type ShoppingItem = {
 	unit?: UnitType;
 	checked: boolean;
 	category: ShoppingItemCategory;
-	userId: string;
 };
 
 export type AggregatedShoppingItem = {
@@ -19,7 +18,6 @@ export type AggregatedShoppingItem = {
 	readonly quantity?: number;
 	readonly earliestMealDate?: Temporal.PlainDate;
 	readonly checked: boolean;
-	readonly userId: string;
 };
 
 /**
