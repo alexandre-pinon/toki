@@ -13,15 +13,15 @@ AXe drives the simulator through the accessibility tree, the way Playwright driv
 2. Build once per native change (new package, config plugin, `app.config.js` native field). JS-only changes skip this.
    ```bash
    APP_PROFILE=dev npx expo prebuild --platform ios --clean
-   cd ios && pod install
+   cd ios
    xcodebuild -workspace TokiDev.xcworkspace -scheme TokiDev -configuration Debug \
      -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath build/dd \
      IPHONEOS_DEPLOYMENT_TARGET=15.1 build
    xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/TokiDev.app
    ```
 3. Start Metro in the background: `APP_PROFILE=dev npx expo start --dev-client --port 8081`.
-4. Open the dev client on Metro: `xcrun simctl openurl "$UDID" "exp+toki://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"`, then `axe tap --label Open --element-type Button --udid "$UDID"`. On first load the dev menu shows, `axe tap --label Continue`.
-5. Sign in: the dev build talks to the local Supabase (`supabase start` first) and shows "Connexion locale (dev)" under the Google button, prefilled with `alice@example.com` / `password123`. `axe tap --label "Se connecter par email" --udid "$UDID"`. Bob is `bob@example.com`, same password: clear the Email field and `axe type` his address. Seeded data: `supabase/seed.sql`.
+4. Open the dev client on Metro: `xcrun simctl openurl "$UDID" "exp+toki://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"`, then `axe tap --label Open --element-type Button --udid "$UDID"`. On first load the dev menu shows: `axe tap --label Continue`, then `axe tap --label Close`. Later openurls skip the Open button.
+5. Sign in: the dev build talks to the local Supabase (`supabase start` first) and shows "Connexion locale (dev)" under the Google button, prefilled with `alice@example.com` / `password123`. `axe tap --label "Se connecter par email" --udid "$UDID"`. Bob is `bob@example.com`, same password: `axe tap --label Email`, select all with `axe key-combo --modifiers 227 --key 4`, delete with `axe key 42`, `axe type 'bob@example.com'`, then `axe key 40` (Return) so the keyboard stops covering the button. Sign out: Profile tab, "Déconnexion". Seeded data: `supabase/seed.sql`.
 6. Read before acting: `axe describe-ui --minimal-keys --udid "$UDID"`. Tap by `--label` or `--id`, never coordinates when a label exists. `axe type 'text'`, `axe gesture scroll-down`, `axe screenshot --output /tmp/x.png` then read the PNG.
 
 ## Gotchas
