@@ -9,3 +9,9 @@ export const isNetworkError = (error: unknown): boolean => {
 export const showNetworkErrorAlert = () => {
   Alert.alert("Hors ligne", "Action impossible sans connexion internet.");
 };
+
+export const rethrowUnlessNetworkError = (error: unknown) => {
+  if (!isNetworkError(error)) {
+    throw error;
+  }
+};
